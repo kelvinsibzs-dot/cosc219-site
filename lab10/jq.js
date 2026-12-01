@@ -1,26 +1,10 @@
 
-/* COSC 219 Lab 10 - jQuery */
+const $ = window.jQuery;
 
-// C1: Load trails using jQuery
-export function jqLoadTrails(url) {
-  return $.getJSON(url)
-    .then((data) => data?.trails ?? []);
+export function jqExists(selector) {
+  return $(selector).length > 0;
 }
 
-// C1: Describe jQuery errors
-export function jqDescribeError(xhr, status) {
-  if (status === "parsererror") {
-    return "The server sent something that was not JSON.";
-  }
-
-  if (xhr.status === 0) {
-    return "Could not reach the server. Check your connection.";
-  }
-
-  return `Request failed: ${xhr.status} ${xhr.statusText}`;
-}
-
-// C2: Render trails into a jQuery list
 export function jqRenderTrails(trails) {
   const list = $("#jq-list");
 
@@ -28,22 +12,33 @@ export function jqRenderTrails(trails) {
 
   trails.forEach((trail) => {
     const item = $("<li>")
-      .addClass("list-group-item");
-
-    const name = $("<span>")
-      .text(trail.name);
-
-    const details = $("<span>")
+      .addClass("list-group-item")
       .text(
-        ` — ${trail.km} km | ${trail.rating}`
+        `${trail.name} — ${trail.km} km | ${trail.rating}`
       );
 
-    item.append(name, details);
     list.append(item);
   });
 }
 
-// C3: Check whether a jQuery selector finds an element
-export function jqExists(selector) {
-  return $(selector).length > 0;
+export function jqLoadTrails(url) {
+  return $.ajax({
+    url: url,
+    method: "GET",
+    dataType: "json"
+  }).then((data) => {
+    return data?.trails ?? [];
+  });
+}
+
+export function jqDescribeError(xhr, textStatus) {
+  if (xhr.status === 0) {
+    return "Could not reach the server. Check your connection.";
+  }
+
+  if (textStatus === "parsererror") {
+    return "The server sent something that was not JSON.";
+  }
+
+  return `Request failed: ${xhr.status} ${xhr.statusText}`;
 }

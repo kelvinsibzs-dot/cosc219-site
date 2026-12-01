@@ -9,11 +9,13 @@ export async function getJSON(url) {
   }
 
   const data = await response.json();
+
   return data;
 }
 
 export async function loadTrails(url) {
   const data = await getJSON(url);
+
   return data?.trails ?? [];
 }
 
@@ -45,6 +47,7 @@ export async function withState(
 
     onLoaded(trails);
     return "loaded";
+
   } catch (err) {
     onError(describeError(err));
     return "error";
