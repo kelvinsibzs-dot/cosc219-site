@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 10 - Local Tests</title>
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  >
+</head>
+
+<body class="container py-4">
+
+  <h1>COSC 219 - Lab 10 Tests</h1>
+
+  <p>Local checks for Fetch, JSON and jQuery.</p>
+
+  <h2 id="summary">Running tests...</h2>
+
+  <ul id="results" class="list-group mb-4"></ul>
+
+  <script src="vendor/jquery.min.js"></script>
+
+  <script type="module">
+    import {
+      getJSON,
+      loadTrails,
+      describeError,
+      withState
+    } from "./api.js";
+
+    import {
+      jqLoadTrails,
+      jqDescribeError,
+      jqRenderTrails,
+      jqExists
+    } from "./jq.js";
+
+    const results = document.querySelector("#results");
+    const summary = document.querySelector("#summary");
+
+    let passed = 0;
+    let failed = 0;
+
+    function test(name, condition) {
+      const item = document.createElement("li");
+      item.className = "list-group-item";
+
+      if (condition) {
+        item.textContent = "PASS: " + name;
+        item.classList.add("list-group-item-success");
+        passed++;
+      } else {
+        item.textContent = "FAIL: " + name;
+        item.classList.add("list-group-item-danger");
+        failed++;
+      }
+
+      results.append(item);
+    }
+
+    function testThrows(name, error) {
+      test(name, error instanceof Error);
+    }
+
+    async function runTests() {
+      // Fetch tests
+      try {
+        const data = await getJSON("data/trails.json");
+        test("getJSON loads JSON", data.trails.length === 6);
+      } catch {
+        test("getJSON loads JSON", false);
+      }
+
+      try {
+        await getJSON("data/nope.json");
+        test("getJSON handles 404", false);
+      } catch (err) {
+        testThrows(
+          "getJSON handles 404",
+          err
+        );
+        test("404 message contains status", err.message.includes("404"));
+      }
+
+      try {
+        await getJSON("data/broken.json");
+        test("getJSON detects broken JSON", false);
+      } catch (err) {
+        test(
+          "getJSON detects broken JSON",
+          err instanceof SyntaxError
+        );
+      }
+
+      try {
+        const trails = await loadTrails("data/trails.json");
+        test("loadTrails returns an array", Array.isArray(trails));
+        test("loadTrails returns six trails", trails.length === 6);
+        test(
+          "First trail is Knox Mountain",
+          trails[0]?.name === "Knox Mountain"
+        );
+      } catch {
+        test("loadTrails returns an array", false);
+        test("loadTrails returns six trails", false);
+        test("First trail is Knox Mountain", false);
+      }
+
+      try {
+        const trails = await loadTrails("data/empty.json");
+        test("loadTrails handles empty data", trails.length === 0);
+      } catch {
+        test("loadTrails handles empty data", false);
+      }
+
+      // Error description tests
+      test(
+        "SyntaxError message",
+        describeError(new SyntaxError()) ===
+          "The server sent something that was not JSON."
+      );
+
+      test(
+        "TypeError message",
+        describeError(new TypeError()) ===
+          "Could not reach the server. Check your connection."
+      );
+
+      test(
+        "Ordinary error message",
+        describeError(new Error("Test error")) === "Test error"
+      );
+
+      // withState tests
+      let state = "";
+
+      const loadedResult = await withState("data/trails.json", {
+        onLoading() { state = "loading"; },
+        onLoaded(trails) { state = "loaded"; test("withState loads six trails", trails.length === 6); },
+        onEmpty() { state = "empty"; },
+        onError() { state = "error"; }
+      });
+
+      test("withState returns loaded", loadedResult === "loaded");
+      test("withState shows loaded state", state === "loaded");
+
+      const emptyResult = await withState("data/empty.json", {
+        onLoading() { state = "loading"; },
+        onLoaded() { state = "loaded"; },
+        onEmpty() { state = "empty"; },
+        onError() { state = "error"; }
+      });
+
+      test("withState returns empty", emptyResult === "empty");
+      test("withState shows empty state", state === "empty");
+
+      const errorResult = await withState("data/nope.json", {
+        onLoading() { state = "loading"; },
+        onLoaded() { state = "loaded"; },
+        onEmpty() { state = "empty"; },
+        onError() { state = "error"; }
+      });
+
+      test("withState returns error", errorResult === "error");
+      test("withState shows error state", state === "error");
+
+      // jQuery tests
+      test("jQuery library is loaded", typeof window.$ === "function");
+
+      test(
+        "jqExists finds jq-list",
+        jqExists("#jq-list") === true
+      );
+
+      test(
+        "jqExists detects missing element",
+        jqExists(".missing") === false
+      );
+
+      test(
+        "jQuery missing selector has length zero",
+        $(".missing").length === 0
+      );
+
+      test(
+        "jQuery missing selector is truthy",
+        Boolean($(".missing")) === true
+      );
+
+      test(
+        "jQuery error for connection failure",
+        jqDescribeError({ status: 0 }, "error") ===
+          "Could not reach the server. Check your connection."
+      );
+
+      test(
+        "jQuery error for invalid JSON",
+        jqDescribeError({ status: 200 }, "parsererror") ===
+          "The server sent something that was not JSON."
+      );
+
+      test(
+        "jQuery error for 404",
+        jqDescribeError(
+          { status: 404, statusText: "Not Found" },
+          "error"
+        ) === "Request failed: 404 Not Found"
+      );
+
+      try {
+        const trails = await jqLoadTrails("data/trails.json");
+        test("jqLoadTrails returns six trails", trails.length === 6);
+
+        jqRenderTrails(trails.slice(0, 2));
+        test("jqRenderTrails creates two items", $("#jq-list li").length === 2);
+
+        test(
+          "Rendered items have correct class",
+          $("#jq-list li").first().hasClass("list-group-item")
+        );
+
+        jqRenderTrails(trails.slice(0, 1));
+        test("Rendering twice replaces old items", $("#jq-list li").length === 1);
+
+        jqRenderTrails([
+          {
+            name: '<img src=x onerror="alert(1)">',
+            km: 1,
+            rating: "easy"
+          }
+        ]);
+
+        test(
+          "Server text does not create an image",
+          $("#jq-list img").length === 0
+        );
+
+      } catch {
+        test("jQuery loading and rendering", false);
+      }
+
+      summary.textContent =
+        `${passed} passed, ${failed} failed`;
+    }
+
+    runTests();
+  </script>
+
+  <ul id="jq-list" class="list-group"></ul>
+
+</body>
+</html>
