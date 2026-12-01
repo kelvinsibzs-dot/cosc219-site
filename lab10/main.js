@@ -1,6 +1,8 @@
 
 import { withState } from "./api.js";
+import { jqRenderTrails } from "./jq.js";
 
+// Collect HTML elements
 const loadingPanel = document.querySelector("#loading");
 const loadedPanel = document.querySelector("#loaded");
 const emptyPanel = document.querySelector("#empty");
@@ -15,6 +17,7 @@ const ratingSelect = document.querySelector("#rating");
 
 let allTrails = [];
 
+// Show exactly one state panel
 function show(state) {
   loadingPanel.classList.toggle("d-none", state !== "loading");
   loadedPanel.classList.toggle("d-none", state !== "loaded");
@@ -22,6 +25,7 @@ function show(state) {
   errorPanel.classList.toggle("d-none", state !== "error");
 }
 
+// Create a Bootstrap card
 function card(trail) {
   const col = document.createElement("div");
   col.className = "col";
@@ -55,6 +59,7 @@ function card(trail) {
   return col;
 }
 
+// Display filtered trails
 function displayTrails(trails) {
   resultsGrid.replaceChildren();
 
@@ -65,6 +70,7 @@ function displayTrails(trails) {
   show(trails.length === 0 ? "empty" : "loaded");
 }
 
+// Search and filter trails
 function filterTrails() {
   const searchText = searchInput.value.trim().toLowerCase();
   const selectedRating = ratingSelect.value;
@@ -84,6 +90,7 @@ function filterTrails() {
   displayTrails(filteredTrails);
 }
 
+// Load trails and handle all four states
 function load(url) {
   return withState(url, {
     onLoading() {
@@ -92,29 +99,47 @@ function load(url) {
 
     onLoaded(trails) {
       allTrails = trails;
+
+      // Display trails using jQuery
+      jqRenderTrails(trails);
+
+      // Display Bootstrap cards
       filterTrails();
     },
 
     onEmpty() {
       allTrails = [];
       resultsGrid.replaceChildren();
+
+      // Clear the jQuery list
+      jqRenderTrails([]);
+
       show("empty");
     },
 
     onError(message) {
       allTrails = [];
       resultsGrid.replaceChildren();
+
+      // Clear the jQuery list
+      jqRenderTrails([]);
+
       errorMessage.textContent = message;
       show("error");
     }
   });
 }
 
+// Load button
 loadButton.addEventListener("click", () => {
   load("data/trails.json");
 });
 
+// Search by name
 searchInput.addEventListener("input", filterTrails);
+
+// Filter by rating
 ratingSelect.addEventListener("change", filterTrails);
 
+// Load trails when the page opens
 load("data/trails.json");
