@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>COSC 219 Lab 9 - Self Check</title>
+</head>
+
+<body>
+  <h1>COSC 219 - Lab 9 Self Check</h1>
+  <p id="summary">Running tests...</p>
+  <div id="results"></div>
+
+  <script type="module">
+    import {
+      getTrailName,
+      getTrailNames,
+      getTrailSafe,
+      loadSome,
+      withTimeout,
+      uiState
+    } from "./app.js";
+
+    import { fetchTrail, TRAIL_IDS } from "./api.js";
+
+    const results = document.getElementById("results");
+    const summary = document.getElementById("summary");
+
+    let passed = 0;
+    let failed = 0;
+
+    function test(name, condition, detail = "") {
+      const item = document.createElement("p");
+      item.textContent = `${condition ? "PASS" : "FAIL"} ${name} ${detail}`;
+      item.style.color = condition ? "green" : "red";
+      results.appendChild(item);
+
+      if (condition) passed++;
+      else failed++;
+    }
+
+    const equal = (a, b) =>
+      JSON.stringify(a) === JSON.stringify(b);
+
+    // 1. One call
+    try {
+      test(
+        "getTrailName returns the name",
+        await getTrailName("knox") === "Knox Mountain"
+      );
+
+      test(
+        "it is an async function",
+        getTrailName("knox") instanceof Promise
+      );
+    } catch (error) {
+      test("getTrailName", false, error.message);
+    }
+
+    // 2. Several calls at once
+    try {
+      const start = performance.now();
+
+      const names = await getTrailNames(["knox", "myra", "bear"]);
+
+      const elapsed = performance.now() - start;
+
+      test(
+        "getTrailNames returns all three",
+        equal(names, ["Knox Mountain", "Myra Canyon", "Bear Creek"])
+      );
+
+      test(
+        "getTrailNames runs in parallel",
+        elapsed < 300,
+        `(${Math.round(elapsed)}ms)`
+      );
+    } catch (error) {
+      test("getTrailNames", false, error.message);
+    }
+
+    // 3. Failure
+    try {
+      test(
+        "getTrailSafe returns null for a bad id",
+        await getTrailSafe("nope") === null
+      );
+
+      const good = await getTrailSafe("knox");
+
+      test(
+        "getTrailSafe still works for a good one",
+        good?.name === "Knox Mountain"
+      );
+    } catch (error) {
+      test("getTrailSafe", false, error.message);
+    }
+
+    // 4. Partial success
+    try {
+      const mixed = await loadSome(["knox", "nope", "bear"]);
+
+      test(
+        "loadSome keeps what worked",
+        equal(mixed, {
+          loaded: ["Knox Mountain", "Bear Creek"],
+          failed: 1
+        })
+      );
+
+      const good = await loadSome(["knox", "myra"]);
+
+      test(
+        "loadSome with all good ids",
+        equal(good, {
+          loaded: ["Knox Mountain", "Myra Canyon"],
+          failed: 0
+        })
+      );
+
+      const bad = await loadSome(["a", "b"]);
+
+      test(
+        "loadSome with all bad ids",
+        equal(bad, { loaded: [], failed: 2 })
+      );
+    } catch (error) {
+      test("loadSome", false, error.message);
+    }
+
+    // 5. Timeout
+    try {
+      const fast = await withTimeout(fetchTrail("knox"), 500);
+
+      test(
+        "a fast call survives a generous limit",
+        fast.name === "Knox Mountain"
+      );
+
+      let timedOut = false;
+
+      try {
+        await withTimeout(fetchTrail("knox"), 50);
+      } catch (error) {
+        timedOut = error.message === "Timed out";
+      }
+
+      test("a slow call is cut off", timedOut);
+    } catch (error) {
+      test("timeout", false, error.message);
+    }
+
+    // 6. Four states
+    test(
+      "loading wins over everything",
+      uiState({ loading: true, error: new Error(), items: [1] }) === "loading"
+    );
+
+    test(
+      "error next",
+      uiState({ error: new Error(), items: [1] }) === "error"
+    );
+
+    test(
+      "empty array",
+      uiState({ items: [] }) === "empty"
+    );
+
+    test(
+      "no items key",
+      uiState({}) === "empty"
+    );
+
+    test(
+      "loaded",
+      uiState({ items: [1, 2] }) === "loaded"
+    );
+
+    // Summary
+    summary.textContent =
+      `${passed} passed, ${failed} failed.`;
+
+    summary.style.fontWeight = "bold";
+    summary.style.color = failed === 0 ? "green" : "red";
+  </script>
+</body>
+</html>

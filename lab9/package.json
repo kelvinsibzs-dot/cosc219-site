@@ -1,0 +1,8 @@
+
+{
+  "name": "cosc219-lab9",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "COSC 219 Lab 9 - Bootstrap and Async JavaScript"
+}

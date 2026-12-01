@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>COSC 219 - Lab 9 Trail Finder</title>
+
+  <!-- Bootstrap CSS -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet">
+</head>
+
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar navbar-expand-md navbar-dark bg-dark">
+    <div class="container">
+
+      <a class="navbar-brand" href="#">Trail Finder</a>
+
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#navbarMenu"
+        aria-controls="navbarMenu"
+        aria-expanded="false"
+        aria-label="Toggle navigation">
+
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarMenu">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item">
+            <a class="nav-link active" href="#">Home</a>
+          </li>
+        </ul>
+      </div>
+
+    </div>
+  </nav>
+
+
+  <!-- MAIN CONTENT -->
+  <main class="container my-4">
+
+    <h1 class="mb-4">Find a Trail</h1>
+
+    <!-- SEARCH AND RATING -->
+    <div class="row g-3 mb-4">
+
+      <div class="col-12 col-md-6">
+        <label for="search" class="form-label">
+          Search trails
+        </label>
+
+        <input
+          type="search"
+          class="form-control"
+          id="search"
+          placeholder="Search for a trail">
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label for="rating" class="form-label">
+          Difficulty
+        </label>
+
+        <select class="form-select" id="rating">
+          <option value="">All difficulties</option>
+          <option value="easy">Easy</option>
+          <option value="moderate">Moderate</option>
+          <option value="hard">Hard</option>
+        </select>
+      </div>
+
+    </div>
+
+
+    <!-- LOAD BUTTON -->
+    <button
+      type="button"
+      class="btn btn-primary mb-4"
+      id="load-button">
+      Load Trails
+    </button>
+
+
+    <!-- LOADING STATE -->
+    <div id="state-loading" class="d-none text-center my-4">
+
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading trails...</span>
+      </div>
+
+      <p class="mt-2">Loading trails...</p>
+
+    </div>
+
+
+    <!-- ERROR STATE -->
+    <div
+      id="state-error"
+      class="d-none alert alert-danger"
+      role="alert">
+
+      Something went wrong while loading trails.
+
+    </div>
+
+
+    <!-- EMPTY STATE -->
+    <div id="state-empty" class="d-none alert alert-info">
+
+      No trails found.
+
+    </div>
+
+
+    <!-- LOADED STATE -->
+    <section id="state-loaded" class="d-none">
+
+      <h2 class="mb-3">Available Trails</h2>
+
+      <div
+        id="results"
+        class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <!-- BOOTSTRAP JAVASCRIPT -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+  </script>
+
+  <!-- MAIN JAVASCRIPT -->
+  <script type="module" src="./main.js"></script>
+
+</body>
+</html>
